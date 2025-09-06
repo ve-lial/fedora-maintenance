@@ -1,0 +1,35 @@
+\#!/bin/bash
+# Complete maintenance script for Fedora with logging and debug
+# Includes package updates, cleanup, and kernel management
+
+# --- Settings ---
+set -e  # stop on first error
+set -x  # show each command before executing
+
+LOG_FILE="$HOME/fedora-upgrade.log"
+
+# Start logging
+echo "=== Maintenance started at $(date) ===" | tee -a "$LOG_FILE"
+
+# Update repository metadata and packages
+echo "Updating repository metadata and packages..." | tee -a "$LOG_FILE"
+sudo dnf upgrade --refresh -y 2>&1 | tee -a "$LOG_FILE"
+
+# Remove unnecessary dependencies and packages
+echo "Removing unnecessary dependencies and packages..." | tee -a "$LOG_FILE"
+sudo dnf autoremove -y 2>&1 | tee -a "$LOG_FILE"
+
+# Clean downloaded package cache
+echo "Cleaning downloaded package cache..." | tee -a "$LOG_FILE"
+sudo dnf clean all 2>&1 | tee -a "$LOG_FILE"
+
+# Verify the package system
+echo "Verifying the package system..." | tee -a "$LOG_FILE"
+sudo rpm --rebuilddb 2>&1 | tee -a "$LOG_FILE"
+sudo dnf check 2>&1 | tee -a "$LOG_FILE"
+
+# Keep only the latest 3 installed kernels
+echo "Keeping only the latest 3 installed kernels..." | tee -a "$LOG_FILE"
+sudo dnf remove $(dnf repoquery --installonly --latest-limit=-3 -q) 2>&1 | tee -a "$LOG_FILE"
+
+echo "Maintenance completed successfully at $(date)" | tee -a "$LOG_FILE"
